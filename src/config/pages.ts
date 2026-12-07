@@ -1,0 +1,147 @@
+/**
+ * pages — the plan's DESIGNED public pages as data: ONE spec per page (`orchestrator/pagespec.py`), generated
+ * from plan + structure. Its parts are in the plural (sources with their role, creates, selections,
+ * counters, previews, extras); `src/config/entries.ts` and `src/config/lists.ts` are VIEWS of it.
+ */
+import type { PageSpec } from '@/lib/journey/pageSpec';
+
+/** slug → the page's spec. Empty when the plan has no designed page shape. */
+export const PAGES: Record<string, PageSpec> = {
+  "haus-anfragen": {
+    "slug": "haus-anfragen",
+    "shape": "entry",
+    "frame": {
+      "link": {
+        "name": "haus",
+        "entity": "ferienhaeuser",
+        "labelField": "haus_name"
+      }
+    },
+    "sources": [
+      {
+        "role": "subject",
+        "entity": "ferienhaeuser",
+        "parentRef": null,
+        "mode": "all",
+        "conditions": [],
+        "maxRecords": null,
+        "title": "haus_name",
+        "body": [
+          "personenzahl",
+          "preis_pro_nacht",
+          "beschreibung"
+        ],
+        "scopedByDoor": false,
+        "self": true
+      }
+    ],
+    "creates": [
+      {
+        "role": "main",
+        "entity": "buchungsanfragen",
+        "fields": [
+          {
+            "key": "anreise",
+            "required": true
+          },
+          {
+            "key": "abreise",
+            "required": true
+          },
+          {
+            "key": "gast_vorname",
+            "required": true
+          },
+          {
+            "key": "gast_nachname",
+            "required": true
+          },
+          {
+            "key": "gast_email",
+            "required": true
+          },
+          {
+            "key": "gast_telefon",
+            "required": true
+          },
+          {
+            "key": "anzahl_personen",
+            "required": true
+          },
+          {
+            "key": "nachricht",
+            "required": false
+          }
+        ],
+        "systemFields": [],
+        "deviceFields": [],
+        "keyField": null,
+        "linkRef": {
+          "field": "haus",
+          "preset": true
+        },
+        "shownRef": "haus",
+        "customBlocks": [
+          {
+            "id": "belegungskalender",
+            "kind": "input",
+            "binds": "buchungsanfragen.anreise",
+            "fields": [],
+            "uses": [],
+            "place": "before"
+          }
+        ]
+      }
+    ],
+    "selections": [
+      {
+        "kind": "one",
+        "field": "haus",
+        "source": "ferienhaeuser"
+      }
+    ],
+    "counters": [],
+    "previews": [],
+    "extras": [],
+    "reads": {
+      "ferienhaeuser": []
+    },
+    "choices": [
+      {
+        "id": "booking",
+        "on": {
+          "part": "main",
+          "field": null
+        },
+        "source": {
+          "kind": "period",
+          "from": "anreise",
+          "to": "abreise",
+          "unit": "night"
+        },
+        "taken": {
+          "entity": "buchungsanfragen",
+          "per": "haus",
+          "keys": [],
+          "period": {
+            "from": "anreise",
+            "to": "abreise"
+          },
+          "free": {
+            "statusField": "status",
+            "freeKeys": [
+              "abgelehnt",
+              "storniert"
+            ]
+          },
+          "skip": null
+        },
+        "max": {
+          "each": 1,
+          "stock": null,
+          "perSend": null
+        }
+      }
+    ]
+  }
+};

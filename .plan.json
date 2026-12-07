@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Du bekommst eine Anwendung für deine drei Ferienhäuser am See. Jedes Haus hat einen eigenen Link mit QR-Code für den Prospekt. Wer den Link öffnet, sieht Name, Personenzahl und Preis pro Nacht des Hauses und einen Kalender, in dem belegte Zeiträume ohne Gästenamen gesperrt sind. Der Gast wählt Anreise und Abreise, trägt Vorname, Nachname, E-Mail, Telefon, Anzahl Personen und eine Nachricht ein und schickt die Anfrage ab; sie bekommt den Status „angefragt“. Ihr bestätigt oder lehnt intern ab; bei „storniert“ oder „abgelehnt“ ist der Zeitraum sofort wieder frei, und Buchungen desselben Hauses überschneiden sich nie.",
+    "outside_users": [
+      {
+        "who": "Gäste",
+        "does": "öffnen den Link eines Hauses, sehen freie und belegte Zeiträume und schicken eine Buchungsanfrage"
+      }
+    ],
+    "roles": [
+      "Vermieter (Team mit Login)",
+      "Gast (ohne Login)"
+    ],
+    "main_tasks": [
+      "Buchungsanfragen prüfen, bestätigen oder ablehnen",
+      "Buchungen stornieren und Zeitraum wieder freigeben",
+      "Belegung der Häuser im Blick behalten",
+      "Ferienhäuser pflegen"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Vermieter",
+        "role": "datenverarbeitung",
+        "apps": [
+          "ferienhaeuser",
+          "buchungsanfragen"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "buchung-bestaetigen-oder-ablehnen",
+      "label": {
+        "de": "Anfrage bestätigen oder ablehnen",
+        "en": "Confirm or decline request"
+      },
+      "description": "Das Team prüft eine offene Buchungsanfrage und setzt sie auf bestätigt oder abgelehnt. Vor der Bestätigung wird geprüft, dass sich der Zeitraum nicht mit einer anderen Buchung desselben Hauses überschneidet.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "buchungsanfragen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `buchung-bestaetigen-oder-ablehnen` — Anfrage bestätigen oder ablehnen\nDas Team prüft eine offene Buchungsanfrage und setzt sie auf bestätigt oder abgelehnt. Vor der Bestätigung wird geprüft, dass sich der Zeitraum nicht mit einer anderen Buchung desselben Hauses überschneidet.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBuchungBestaetigenOderAblehnenFlow } from '@/lib/journey/flows/BuchungBestaetigenOderAblehnen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `buchungsanfragen`: `{...flow.picks.buchungsanfragen.select} {...flow.pick('buchungsanfragen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Eine offene Anfrage aus der Liste der Anfragen mit Status „angefragt“ auswählen\n2. Zeitraum, Haus, Gast und Personenzahl prüfen\n3. Entscheiden: bestätigen oder ablehnen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `buchungsanfragen`:\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `buchungsanfragen` columns haus, anreise, abreise, gast_vorname, gast_nachname, anzahl_personen, nachricht, status\n\n## Checks BEFORE the write (block the submit with the message when they fail) — pass them as the hook's `check` option (fresh reads; return the message that refuses, or null): never call useJourneySubmit yourself\n- no_overlap (from=`buchungsanfragen.anreise`, to=`buchungsanfragen.abreise`, resource=`buchungsanfragen.haus`, status=`buchungsanfragen.status`, free=`abgelehnt,storniert`) — message: „Der Zeitraum überschneidet sich mit einer anderen Buchung dieses Hauses.“\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Bestätigen“ sets status=bestaetigt; „Ablehnen“ sets status=abgelehnt\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Entscheidung zurücknehmen“ sets status=angefragt\n- shows: `buchungsanfragen.status`, `buchungsanfragen.haus`, `buchungsanfragen.anreise`, `buchungsanfragen.abreise`\n- next flows to offer: `buchung-stornieren`\n\n## Never write these — another flow or a tool owns them\n"
+    },
+    {
+      "slug": "buchung-stornieren",
+      "label": {
+        "de": "Buchung stornieren",
+        "en": "Cancel booking"
+      },
+      "description": "Das Team storniert eine bestätigte Buchung. Der Zeitraum ist danach sofort wieder frei für andere Anfragen.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "buchungsanfragen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "fixed:storniert"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `buchung-stornieren` — Buchung stornieren\nDas Team storniert eine bestätigte Buchung. Der Zeitraum ist danach sofort wieder frei für andere Anfragen.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBuchungStornierenFlow } from '@/lib/journey/flows/BuchungStornieren';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `buchungsanfragen`: `{...flow.picks.buchungsanfragen.select} {...flow.pick('buchungsanfragen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Eine bestätigte Buchung auswählen\n2. Stornierung auslösen, der Zeitraum wird wieder frei\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `buchungsanfragen`:\n    - `status`: fixed value `storniert` — set it in the plan step's values, never ask\n\n## Reads\n- `buchungsanfragen` columns haus, anreise, abreise, gast_vorname, gast_nachname, status\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Stornierung zurücknehmen“ sets status=bestaetigt\n- shows: `buchungsanfragen.status`, `buchungsanfragen.haus`, `buchungsanfragen.anreise`, `buchungsanfragen.abreise`\n\n## Never write these — another flow or a tool owns them\n"
+    }
+  ],
+  "public_pages": [
+    {
+      "slug": "haus-anfragen",
+      "purpose": "Gäste öffnen den Link ihres Hauses (QR-Code im Prospekt), sehen oben Name, Personenzahl und Preis pro Nacht und darunter einen Kalender, in dem belegte Zeiträume ohne Gästenamen gesperrt sind. Sie wählen Anreise und Abreise, tragen Vorname, Nachname, E-Mail, Telefon, Anzahl Personen und eine Nachricht ein und schicken die Anfrage ab.",
+      "designed": true,
+      "publish": true,
+      "lists": [
+        {
+          "entity": "ferienhaeuser",
+          "columns": [
+            "haus_name",
+            "personenzahl",
+            "preis_pro_nacht",
+            "beschreibung"
+          ],
+          "filter": null,
+          "max_records": null
+        },
+        {
+          "entity": "buchungsanfragen",
+          "columns": [
+            "haus",
+            "anreise",
+            "abreise",
+            "status"
+          ],
+          "filter": {
+            "mode": "all",
+            "conditions": [
+              {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "angefragt",
+                  "bestaetigt"
+                ]
+              }
+            ]
+          },
+          "max_records": null
+        }
+      ],
+      "creates": [
+        {
+          "entity": "buchungsanfragen",
+          "fields": {
+            "haus": "picked",
+            "anreise": "user",
+            "abreise": "user",
+            "gast_vorname": "user",
+            "gast_nachname": "user",
+            "gast_email": "user",
+            "gast_telefon": "user",
+            "anzahl_personen": "user",
+            "nachricht": "user"
+          },
+          "fixed": {
+            "status": "angefragt"
+          },
+          "multiple": false,
+          "show_when": [],
+          "previews": [],
+          "derived": []
+        }
+      ],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": {
+        "name": "haus",
+        "entity": "ferienhaeuser",
+        "label_field": "haus_name"
+      },
+      "door_per_record": {
+        "entity": "ferienhaeuser",
+        "param": "tor",
+        "link_param": "haus",
+        "refs": {
+          "buchungsanfragen": "haus"
+        }
+      },
+      "vote": null,
+      "entry": {
+        "entity": "buchungsanfragen",
+        "fields": [
+          {
+            "key": "anreise",
+            "required": true
+          },
+          {
+            "key": "abreise",
+            "required": true
+          },
+          {
+            "key": "gast_vorname",
+            "required": true
+          },
+          {
+            "key": "gast_nachname",
+            "required": true
+          },
+          {
+            "key": "gast_email",
+            "required": true
+          },
+          {
+            "key": "gast_telefon",
+            "required": true
+          },
+          {
+            "key": "anzahl_personen",
+            "required": true
+          },
+          {
+            "key": "nachricht",
+            "required": false
+          }
+        ],
+        "linkRef": {
+          "field": "haus",
+          "preset": true
+        },
+        "shownRef": "haus",
+        "subject": {
+          "entity": "ferienhaeuser",
+          "parentRef": null,
+          "mode": "all",
+          "conditions": [],
+          "maxRecords": null,
+          "title": "haus_name",
+          "body": [
+            "personenzahl",
+            "preis_pro_nacht",
+            "beschreibung"
+          ],
+          "scopedByDoor": false,
+          "self": true
+        },
+        "keyField": null,
+        "deviceFields": [],
+        "entries": null,
+        "reads": {
+          "ferienhaeuser": []
+        },
+        "unheld": [],
+        "systemFields": [],
+        "multiRef": null,
+        "parent": null,
+        "children": null,
+        "previews": [],
+        "overview": null,
+        "customBlocks": [
+          {
+            "id": "belegungskalender",
+            "kind": "input",
+            "binds": "buchungsanfragen.anreise",
+            "fields": [],
+            "uses": [],
+            "place": "before"
+          }
+        ],
+        "choices": [
+          {
+            "id": "booking",
+            "on": {
+              "part": "main",
+              "field": null
+            },
+            "source": {
+              "kind": "period",
+              "from": "anreise",
+              "to": "abreise",
+              "unit": "night"
+            },
+            "taken": {
+              "entity": "buchungsanfragen",
+              "per": "haus",
+              "keys": [],
+              "period": {
+                "from": "anreise",
+                "to": "abreise"
+              },
+              "free": {
+                "statusField": "status",
+                "freeKeys": [
+                  "abgelehnt",
+                  "storniert"
+                ]
+              },
+              "skip": null
+            },
+            "max": {
+              "each": 1,
+              "stock": null,
+              "perSend": null
+            }
+          }
+        ]
+      },
+      "brief": "# Public page `haus-anfragen`\nGäste öffnen den Link ihres Hauses (QR-Code im Prospekt), sehen oben Name, Personenzahl und Preis pro Nacht und darunter einen Kalender, in dem belegte Zeiträume ohne Gästenamen gesperrt sind. Sie wählen Anreise und Abreise, tragen Vorname, Nachname, E-Mail, Telefon, Anzahl Personen und eine Nachricht ein und schicken die Anfrage ab.\n\n## Your hook — import it, never rebuild what it owns\n`import { useHausAnfragenPage } from '@/lib/journey/pages/HausAnfragen';` — loading through the page's door, the forms, the choices, the links between the records of one send, the key and the device code, computed values, the draft, the send and the sent state are GENERATED from this plan. Write ONLY the surface from the blocks (`PublicShell`, one card or `IntentWizardShell` + `WizardStep` + `StepNav`, `Bound`, `ChoiceGroup`, `ChoiceChecks`, `ListEntries`, `SummaryStep`, `SuccessStep`) and the words. Write NO surface fragment: the declaration comes from the plan.\n- `const page = useHausAnfragenPage({ check });` — `page.state`: loading · unavailable · missing-link · open · sent\n- `buchungsanfragen` — `page.forms.buchungsanfragen`: `<Bound form={…} name=\"…\" />` for `anreise`, `abreise`, `gast_vorname`, `gast_nachname`, `gast_email`, `gast_telefon`, `anzahl_personen`, `nachricht`\n- shows `ferienhaeuser` (`page.lists.ferienhaeuser.records`, columns `haus_name`, `personenzahl`, `preis_pro_nacht`, `beschreibung`) — read values with `fieldText(r, key)` from '@/lib/journey'\n- shows `buchungsanfragen` (`page.lists.buchungsanfragen.records`, columns `haus`, `anreise`, `abreise`, `status`) — read values with `fieldText(r, key)` from '@/lib/journey'\n- send: `await page.send()` (false = a field is missing, its error stands at the field); after it `page.state === 'sent'`, `page.sent.sent` holds the answers as sent, `page.another()` starts again\n- THE PAGE'S OWN CHECKS — pass `check` (fresh reads before every send; return the sentence that refuses, or null): no_overlap `no-overlap-anfrage` „Dieser Zeitraum ist bereits belegt. Bitte wählen Sie andere Daten.“\n- Never call useStepForm, useJourneySubmit, useLiveList, useRecordSearch, createPublicPort, usePublicPage, never import '@/lib/publicClient', never fetch — check-public refuses them next to the hook.\n"
+    }
+  ],
+  "tools": [],
+  "covered_by_platform": [
+    {
+      "wish": "Wir bestätigen oder lehnen intern ab (Datensatz bearbeiten)",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Übersicht der Buchungen je Status",
+      "feature": "distribution_view"
+    }
+  ],
+  "ownership": {
+    "buchungsanfragen": {
+      "status": "intent:buchung-stornieren"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Offene Buchungsanfragen (Status angefragt) zuerst",
+      "Anstehende Anreisen der bestätigten Buchungen",
+      "Belegung je Ferienhaus"
+    ],
+    "hints": [
+      "Bestätigen, Ablehnen und Stornieren geschieht über den Status der Buchung",
+      "Pro Haus gibt es einen Link mit QR-Code in der Übersicht"
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}

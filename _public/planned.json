@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "slug": "haus-anfragen",
+      "component": "designed/HausAnfragen",
+      "title": "Ferienhaus anfragen",
+      "endpoints": [
+        {
+          "entity": "ferienhaeuser",
+          "op": "list",
+          "fields": [
+            "haus_name",
+            "personenzahl",
+            "preis_pro_nacht",
+            "beschreibung"
+          ]
+        },
+        {
+          "entity": "buchungsanfragen",
+          "op": "list",
+          "fields": [
+            "haus",
+            "anreise",
+            "abreise",
+            "status"
+          ],
+          "scope": "r.v_status in ['angefragt', 'bestaetigt']",
+          "scope_description": "Status ist eines von „angefragt“, „bestätigt“",
+          "max_records": 500
+        },
+        {
+          "entity": "buchungsanfragen",
+          "op": "create",
+          "fields": [
+            "haus",
+            "anreise",
+            "abreise",
+            "gast_vorname",
+            "gast_nachname",
+            "gast_email",
+            "gast_telefon",
+            "anzahl_personen",
+            "nachricht"
+          ],
+          "preset_fields": {
+            "status": "angefragt"
+          },
+          "typed": [
+            "anreise",
+            "abreise",
+            "gast_vorname",
+            "gast_email",
+            "gast_telefon",
+            "anzahl_personen",
+            "nachricht"
+          ]
+        }
+      ],
+      "link_param": {
+        "name": "haus",
+        "entity": "ferienhaeuser",
+        "label_field": "haus_name"
+      },
+      "door_per_record": true
+    }
+  ]
+}

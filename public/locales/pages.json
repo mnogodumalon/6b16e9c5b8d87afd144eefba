@@ -1,0 +1,38 @@
+{
+  "pages": {
+    "en": {
+      "Aktuell im Haus": "Currently in house",
+      "Alle Häuser zeigen": "Show all houses",
+      "Alles beantwortet": "All answered",
+      "Alles beantwortet. Nächste Anreise: {0} am {1} in {2}.": "All answered. Next arrival: {0} on {1} in {2}.",
+      "Anreisen in 30 Tagen": "Arrivals in 30 days",
+      "Anstehende Anreisen": "Upcoming arrivals",
+      "Belegung nächste 30 Tage": "Occupancy next 30 days",
+      "Bestätigen": "Confirm",
+      "Buchung erfassen": "Add booking",
+      "Frei — keine bestätigte Anreise": "Vacant — no confirmed arrival",
+      "Gast": "Guest",
+      "Gerade da: {0} bis {1}": "Currently here: {0} to {1}",
+      "Im Kalender zeigen": "Show in calendar",
+      "Keine geplant": "None scheduled",
+      "Keine offenen Anfragen und keine anstehenden Anreisen — die Häuser warten auf neue Gäste.": "No open requests and no upcoming arrivals — the houses are waiting for new guests.",
+      "Keine offenen Anfragen — nächste Anreise: {0}, {1}": "No open requests — next arrival: {0}, {1}",
+      "Keine offenen Anfragen.": "No open requests.",
+      "Noch keine bestätigten Anreisen.": "No confirmed arrivals yet.",
+      "Nächste Anreise: {0} am {1}": "Next arrival: {0} on {1}",
+      "Nächste: {0}": "Next: {0}",
+      "Offene Anfragen": "Open requests",
+      "Stornieren": "Cancel",
+      "Warten auf Bestätigung": "Awaiting confirmation",
+      "angefragt": "requested",
+      "bestätigt": "confirmed",
+      "deinem Haus": "your house",
+      "von {0}": "from {0}",
+      "{0} / Nacht": "{0} / night",
+      "{0} Personen": "{0} guests",
+      "{0} warten auf deine Antwort — {1} offen.": "{0} awaiting your reply — {1} open.",
+      "Überschneidet Buchung": "Overlaps booking"
+    }
+  },
+  "v": 1
+}
